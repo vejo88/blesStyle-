@@ -1,0 +1,1001 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BleesStyle - Moda con Estilo</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome para íconos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    /* Estilos personalizados */
+    body {
+      font-family: "Times New Roman", Georgia, serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      background-color: #FFF8E1; /* Warm cream */
+      color: #2D1B06; /* Rich charcoal */
+    }
+    body.dark-mode {
+      background-color: #3C2F2F; /* Dark brown */
+      color: #FFF8E1;
+    }
+    body.dark-mode .bg-[#FFF8E1] {
+      background-color: #4A3728; /* Darker warm tone */
+    }
+    body.dark-mode .bg-white {
+      background-color: #4A3728;
+    }
+    body.dark-mode .text-[#2D1B06] {
+      color: #FFF8E1;
+    }
+    body.dark-mode .text-[#6B4E31] {
+      color: #E6D5B8;
+    }
+    /* Hero Section */
+    .hero-section {
+      background: linear-gradient(to right, #D97706, #F4A261); /* Amber to coral */
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('https://images.unsplash.com/photo-1558769132-cb1aea458c5e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center/cover;
+      opacity: 0.15;
+      z-index: 0;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+    /* Navbar */
+    nav {
+      background: rgba(139, 90, 43, 0.9); /* Dark amber */
+      backdrop-filter: blur(8px);
+      transition: background-color 0.3s ease;
+    }
+    nav.scrolled {
+      background: rgba(139, 90, 43, 1);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    /* Product Card */
+    .product-card {
+      transform: translateY(20px);
+      opacity: 0;
+      animation: cascadeReveal 0.6s ease forwards;
+      animation-delay: calc(0.1s * var(--i));
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      perspective: 1000px;
+      border: 1px solid rgba(217, 119, 6, 0.3); /* Amber border */
+    }
+    .product-card img {
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .product-card:hover img {
+      transform: scale(1.05);
+    }
+    .product-card:hover {
+      transform: translateY(-5px) rotateX(5deg) rotateY(5deg);
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.2);
+    }
+    .product-card .img-placeholder {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(45deg, #E6D5B8, #FFF8E1);
+      filter: blur(10px);
+      z-index: -1;
+    }
+    .product-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(217, 119, 6, 0.2), transparent);
+      transition: left 0.5s ease;
+      z-index: 0;
+    }
+    .product-card:hover::after {
+      left: 100%;
+    }
+    .badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: linear-gradient(to right, #F4A261, #E76F51); /* Coral to warm orange */
+      color: #FFF8E1;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      z-index: 1;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    @keyframes cascadeReveal {
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    /* Category Headers */
+    .category-header {
+      position: relative;
+      display: inline-block;
+      background: linear-gradient(to right, #D97706, #F4A261);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      padding-bottom: 8px;
+    }
+    .category-header::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(to right, #D97706, #F4A261);
+      border-radius: 2px;
+    }
+    .category-section {
+      position: relative;
+      padding: 2rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+    .category-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.05;
+      z-index: -1;
+    }
+    .streetwear::before {
+      background: url('https://www.transparenttextures.com/patterns/black-linen.png');
+    }
+    .boho::before {
+      background: url('https://www.transparenttextures.com/patterns/boho.png');
+    }
+    .minimal::before {
+      background: url('https://www.transparenttextures.com/patterns/clean-gray-paper.png');
+    }
+    .vintage::before {
+      background: url('https://www.transparenttextures.com/patterns/warm-wood.png');
+    }
+    .avant-garde::before {
+      background: url('https://www.transparenttextures.com/patterns/dark-geometric.png');
+    }
+    .casual::before {
+      background: url('https://www.transparenttextures.com/patterns/subtle-white-feathers.png');
+    }
+    /* Buttons */
+    .gradient-btn {
+      background: linear-gradient(to right, #D97706, #F4A261);
+      transition: transform 0.2s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .gradient-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(217, 119, 6, 0.5);
+    }
+    .gradient-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(244, 162, 97, 0.3), transparent);
+      transition: left 0.5s ease;
+    }
+    .gradient-btn:hover::before {
+      left: 100%;
+    }
+    .ripple {
+      position: relative;
+      overflow: hidden;
+    }
+    .ripple::after {
+      content: '';
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      transform: scale(0);
+      animation: ripple-effect 0.6s ease-out;
+      pointer-events: none;
+    }
+    @keyframes ripple-effect {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+    /* Social Icons */
+    .social-icon {
+      transition: transform 0.3s ease, color 0.3s ease;
+      color: #D97706;
+    }
+    .social-icon:hover {
+      transform: scale(1.2);
+      color: #F4A261;
+    }
+    /* Cart Table */
+    .cart-table {
+      width: 100%;
+      border-collapse: collapse;
+      transition: all 0.3s ease;
+    }
+    .cart-table th, .cart-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #E6D5B8;
+    }
+    body.dark-mode .cart-table th, body.dark-mode .cart-table td {
+      border-bottom: 1px solid #6B4E31;
+    }
+    .cart-table th {
+      font-weight: bold;
+      color: #2D1B06;
+    }
+    body.dark-mode .cart-table th {
+      color: #FFF8E1;
+    }
+    .cart-table td {
+      color: #6B4E31;
+    }
+    body.dark-mode .cart-table td {
+      color: #E6D5B8;
+    }
+    .cart-table button {
+      background: none;
+      border: none;
+      color: #F4A261;
+      cursor: pointer;
+      transition: color 0.3s ease;
+    }
+    .cart-table button:hover {
+      color: #E76F51;
+    }
+    /* Back to Top */
+    #back-to-top {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(to right, #D97706, #F4A261);
+      color: #FFF8E1;
+      padding: 12px;
+      border-radius: 50%;
+      display: none;
+      cursor: pointer;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #back-to-top:hover {
+      transform: scale(1.1);
+    }
+    /* Cart Indicator */
+    .cart-indicator {
+      position: relative;
+    }
+    .cart-indicator::after {
+      content: attr(data-count);
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      background: #F4A261;
+      color: #FFF8E1;
+      border-radius: 50%;
+      padding: 2px 6px;
+      font-size: 12px;
+      display: none;
+    }
+    .cart-indicator.has-items::after {
+      display: block;
+    }
+    /* Quantity Controls */
+    .quantity-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .quantity-controls button {
+      background: #E6D5B8;
+      color: #2D1B06;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    body.dark-mode .quantity-controls button {
+      background: #6B4E31;
+      color: #FFF8E1;
+    }
+    .quantity-controls button:hover {
+      background: #D97706;
+      color: #FFF8E1;
+    }
+    /* Payment Form */
+    .payment-form input, .payment-form select {
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      border-color: #E6D5B8;
+    }
+    .payment-form input:focus, .payment-form select:focus {
+      border-color: #F4A261;
+      box-shadow: 0 0 5px rgba(244, 162, 97, 0.3);
+      outline: none;
+    }
+    .payment-form .error {
+      border-color: #E76F51;
+      background-color: #FFF1F2;
+    }
+    .error-message {
+      color: #E76F51;
+      font-size: 0.875rem;
+      margin-top: 4px;
+      display: none;
+    }
+    #tracking-info {
+      transition: opacity 0.5s ease;
+    }
+    /* Progress Bar */
+    .progress-bar {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .progress-step {
+      flex: 1;
+      text-align: center;
+      padding: 0.5rem;
+      background: #E6D5B8;
+      color: #6B4E31;
+      border-radius: 0.25rem;
+      margin: 0 0.25rem;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .progress-step.active {
+      background: linear-gradient(to right, #D97706, #F4A261);
+      color: #FFF8E1;
+    }
+    body.dark-mode .progress-step {
+      background: #6B4E31;
+      color: #E6D5B8;
+    }
+    body.dark-mode .progress-step.active {
+      background: linear-gradient(to right, #D97706, #F4A261);
+    }
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.success {
+      background: #D97706;
+      color: #FFF8E1;
+    }
+    .toast.error {
+      background: #E76F51;
+      color: #FFF8E1;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-10px);
+    }
+    /* Search Bar */
+    .search-bar {
+      transition: box-shadow 0.3s ease;
+      border-color: #E6D5B8;
+    }
+    .search-bar:focus {
+      box-shadow: 0 0 5px rgba(244, 162, 97, 0.3);
+      border-color: #F4A261;
+    }
+    /* Footer */
+    footer {
+      background: linear-gradient(to right, #8B5A2B, #3C2F2F);
+    }
+    .newsletter-form input {
+      transition: border-color 0.3s ease;
+      border-color: #E6D5B8;
+    }
+    .newsletter-form input:focus {
+      border-color: #F4A261;
+      box-shadow: 0 0 5px rgba(244, 162, 97, 0.3);
+    }
+    /* Quick View Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .modal.show {
+      display: flex;
+      opacity: 1;
+    }
+    .modal-content {
+      background: #FFF8E1;
+      border-radius: 8px;
+      max-width: 600px;
+      width: 90%;
+      padding: 1.5rem;
+      position: relative;
+      transform: scale(0.8);
+      transition: transform 0.3s ease;
+    }
+    .modal.show .modal-content {
+      transform: scale(1);
+    }
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #F4A261;
+      color: #FFF8E1;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal select {
+      border-color: #E6D5B8;
+      transition: border-color 0.3s ease;
+    }
+    .modal select:focus {
+      border-color: #F4A261;
+      box-shadow: 0 0 5px rgba(244, 162, 97, 0.3);
+      outline: none;
+    }
+  </style>
+</head>
+<body class="bg-[#FFF8E1]">
+  <!-- Hero Section -->
+  <section class="hero-section py-20 px-6 text-center">
+    <div class="hero-content max-w-4xl mx-auto">
+      <h1 class="text-5xl font-bold text-[#2D1B06] mb-4">Descubre Tu Estilo con BleesStyle</h1>
+      <p class="text-xl text-[#6B4E31] mb-8">Explora nuestra colección de moda única diseñada para cada ocasión.</p>
+      <a href="#tienda" class="gradient-btn ripple inline-block px-8 py-3 text-[#FFF8E1] rounded-lg text-lg font-semibold">Compra Ahora</a>
+    </div>
+  </section>
+
+  <!-- Navbar -->
+  <nav class="bg-[#8B5A2B] shadow-md py-4 px-6 flex justify-between items-center sticky top-0 z-50">
+    <div class="text-2xl font-bold text-[#FFF8E1]">BleesStyle</div>
+    <div class="space-x-6 flex items-center">
+      <a href="#tienda" class="text-[#FFF8E1] hover:text-[#F4A261] font-semibold">Tienda</a>
+      <a href="#carrito" class="text-[#FFF8E1] hover:text-[#F4A261] font-semibold">Carrito</a>
+      <a href="#pagar" class="text-[#FFF8E1] hover:text-[#F4A261] font-semibold">Pagar</a>
+      <a href="#redes" class="text-[#FFF8E1] hover:text-[#F4A261] font-semibold">Redes</a>
+      <a href="#carrito" class="text-[#FFF8E1] hover:text-[#F4A261] font-semibold cart-indicator" id="cart-indicator">
+        <i class="fas fa-shopping-cart"></i> Carrito
+      </a>
+      <button id="toggle-dark-mode" class="text-[#FFF8E1] hover:text-[#F4A261]" aria-label="Alternar modo oscuro">
+        <i class="fas fa-moon"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Sección Tienda -->
+  <section id="tienda" class="py-16 px-6 bg-[#FFF8E1] shadow-sm">
+    <h2 class="text-4xl font-bold text-center text-[#2D1B06] mb-10 tracking-wide">Nuestra Tienda</h2>
+    <p class="text-center text-[#6B4E31] mb-8 max-w-2xl mx-auto">Descubre prendas únicas que reflejan tu estilo personal.</p>
+    <div class="max-w-2xl mx-auto mb-8">
+      <input type="text" id="search-bar" class="search-bar w-full p-2 border rounded focus:border-[#F4A261]" placeholder="Busca productos..." aria-label="Buscar productos en la tienda">
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto" id="product-grid">
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 1" data-name="Camiseta Streetwear">
+        <div class="badge">Nuevo</div>
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1603785608232-44c906837f4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Camiseta Streetwear" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Camiseta Streetwear</h3>
+          <p class="text-[#6B4E31]">$39.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Camiseta Streetwear" data-price="39.99" data-description="Camiseta urbana con diseño moderno, perfecta para un look casual." aria-label="Añadir Camiseta Streetwear al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Camiseta Streetwear" data-price="39.99" data-description="Camiseta urbana con diseño moderno, perfecta para un look casual." aria-label="Vista rápida de Camiseta Streetwear">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 2" data-name="Vestido Boho">
+        <div class="badge">Más Vendido</div>
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1568254183919-1a637bb1ece0?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Vestido Boho" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Vestido Boho</h3>
+          <p class="text-[#6B4E31]">$59.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Vestido Boho" data-price="59.99" data-description="Vestido bohemio con estampados florales, ideal para eventos al aire libre." aria-label="Añadir Vestido Boho al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Vestido Boho" data-price="59.99" data-description="Vestido bohemio con estampados florales, ideal para eventos al aire libre." aria-label="Vista rápida de Vestido Boho">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 3" data-name="Chaqueta Minimal">
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1511556820780-d912e42b4980?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Chaqueta Minimal" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Chaqueta Minimal</h3>
+          <p class="text-[#6B4E31]">$79.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Chaqueta Minimal" data-price="79.99" data-description="Chaqueta de corte limpio y elegante, perfecta para un estilo minimalista." aria-label="Añadir Chaqueta Minimal al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Chaqueta Minimal" data-price="79.99" data-description="Chaqueta de corte limpio y elegante, perfecta para un estilo minimalista." aria-label="Vista rápida de Chaqueta Minimal">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 4" data-name="Abrigo Vintage">
+        <div class="badge">Nuevo</div>
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1578672521663-8d258cb99f85?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Abrigo Vintage" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Abrigo Vintage</h3>
+          <p class="text-[#6B4E31]">$89.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Abrigo Vintage" data-price="89.99" data-description="Abrigo con estilo retro, ideal para climas fríos con un toque clásico." aria-label="Añadir Abrigo Vintage al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Abrigo Vintage" data-price="89.99" data-description="Abrigo con estilo retro, ideal para climas fríos con un toque clásico." aria-label="Vista rápida de Abrigo Vintage">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 5" data-name="Sudadera Streetwear">
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1614113809720-9db159d4b5e8?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Sudadera Streetwear" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Sudadera Streetwear</h3>
+          <p class="text-[#6B4E31]">$49.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Sudadera Streetwear" data-price="49.99" data-description="Sudadera urbana con diseño audaz, perfecta para el día a día." aria-label="Añadir Sudadera Streetwear al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Sudadera Streetwear" data-price="49.99" data-description="Sudadera urbana con diseño audaz, perfecta para el día a día." aria-label="Vista rápida de Sudadera Streetwear">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 6" data-name="Falda Boho">
+        <div class="badge">Más Vendido</div>
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1618346136472-34b8e5c81696?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Falda Boho" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Falda Boho</h3>
+          <p class="text-[#6B4E31]">$44.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Falda Boho" data-price="44.99" data-description="Falda bohemia con detalles únicos, ideal para un look relajado." aria-label="Añadir Falda Boho al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Falda Boho" data-price="44.99" data-description="Falda bohemia con detalles únicos, ideal para un look relajado." aria-label="Vista rápida de Falda Boho">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 7" data-name="Pantalones Minimal">
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Pantalones Minimal" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Pantalones Minimal</h3>
+          <p class="text-[#6B4E31]">$69.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Pantalones Minimal" data-price="69.99" data-description="Pantalones de corte limpio, perfectos para un estilo sofisticado." aria-label="Añadir Pantalones Minimal al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Pantalones Minimal" data-price="69.99" data-description="Pantalones de corte limpio, perfectos para un estilo sofisticado." aria-label="Vista rápida de Pantalones Minimal">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 8" data-name="Top Avant-Garde">
+        <div class="badge">Nuevo</div>
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1534030347209-467a5b0ad3e6?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Top Avant-Garde" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Top Avant-Garde</h3>
+          <p class="text-[#6B4E31]">$54.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Top Avant-Garde" data-price="54.99" data-description="Top con diseño audaz, ideal para looks vanguardistas." aria-label="Añadir Top Avant-Garde al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Top Avant-Garde" data-price="54.99" data-description="Top con diseño audaz, ideal para looks vanguardistas." aria-label="Vista rápida de Top Avant-Garde">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+      <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 9" data-name="Jeans Casual">
+        <div class="img-placeholder"></div>
+        <img src="https://images.unsplash.com/photo-1591195853828-11ae3d9a8f02?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Jeans Casual" class="w-full h-80 object-cover" loading="lazy">
+        <div class="p-4 text-center relative z-1">
+          <h3 class="text-lg font-medium text-[#2D1B06]">Jeans Casual</h3>
+          <p class="text-[#6B4E31]">$59.99</p>
+          <div class="flex justify-center gap-2 mt-2">
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Jeans Casual" data-price="59.99" data-description="Jeans cómodos y versátiles, perfectos para cualquier ocasión." aria-label="Añadir Jeans Casual al Carrito">Añadir al Carrito</button>
+            <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Jeans Casual" data-price="59.99" data-description="Jeans cómodos y versátiles, perfectos para cualquier ocasión." aria-label="Vista rápida de Jeans Casual">Vista Rápida</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="text-center mt-10">
+      <a href="#todos-los-estilos" class="gradient-btn ripple inline-block px-8 py-3 text-[#FFF8E1] rounded-lg text-lg font-semibold">Ver Toda la Tienda</a>
+    </div>
+  </section>
+
+  <!-- Sección Carrito -->
+  <section id="carrito" class="py-16 px-6 bg-[#FFF8E1] shadow-sm">
+    <h2 class="text-4xl font-bold text-center text-[#2D1B06] mb-10 tracking-wide">Tu Carrito</h2>
+    <p class="text-center text-[#6B4E31] mb-8 max-w-2xl mx-auto">Revisa los productos que has añadido a tu carrito.</p>
+    <div class="max-w-4xl mx-auto">
+      <table class="cart-table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Talla</th>
+            <th>Precio</th>
+            <th>Cantidad</th>
+            <th>Subtotal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="cart-items"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" class="text-right font-bold">Total:</td>
+            <td id="cart-total" class="font-bold">$0.00</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      <div id="empty-cart" class="text-center text-[#6B4E31] mt-6 hidden">Tu carrito está vacío.</div>
+      <div class="text-center mt-10">
+        <a href="#pagar" class="gradient-btn ripple inline-block px-8 py-3 text-[#FFF8E1] rounded-lg text-lg font-semibold">Proceder al Pago</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sección Pagar -->
+  <section id="pagar" class="py-16 px-6 bg-[#FFF8E1] shadow-sm">
+    <h2 class="text-4xl font-bold text-center text-[#2D1B06] mb-10 tracking-wide">Pagar</h2>
+    <p class="text-center text-[#6B4E31] mb-8 max-w-2xl mx-auto">Ingresa tus datos de pago y envío para completar tu compra.</p>
+    <div class="max-w-md mx-auto bg-white p-6 rounded-lg shadow-md payment-form">
+      <div class="progress-bar">
+        <div class="progress-step active">1. Dirección</div>
+        <div class="progress-step">2. Pago</div>
+        <div class="progress-step">3. Confirmación</div>
+      </div>
+      <div class="mb-4">
+        <label for="name" class="block text-[#2D1B06] font-semibold mb-2">Nombre Completo</label>
+        <input type="text" id="name" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Nombre Completo">
+        <div class="error-message" id="name-error">Por favor, ingresa un nombre válido.</div>
+      </div>
+      <div class="mb-4">
+        <label for="email" class="block text-[#2D1B06] font-semibold mb-2">Correo Electrónico</label>
+        <input type="email" id="email" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Correo Electrónico">
+        <div class="error-message" id="email-error">Por favor, ingresa un correo válido.</div>
+      </div>
+      <div class="mb-4">
+        <label for="country" class="block text-[#2D1B06] font-semibold mb-2">País</label>
+        <input type="text" id="country" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="País">
+        <div class="error-message" id="country-error">Por favor, ingresa un país válido.</div>
+      </div>
+      <div class="flex gap-4 mb-4">
+        <div class="w-1/2">
+          <label for="state" class="block text-[#2D1B06] font-semibold mb-2">Estado/Provincia</label>
+          <input type="text" id="state" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Estado o Provincia">
+          <div class="error-message" id="state-error">Por favor, ingresa un estado válido.</div>
+        </div>
+        <div class="w-1/2">
+          <label for="city" class="block text-[#2D1B06] font-semibold mb-2">Ciudad</label>
+          <input type="text" id="city" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Ciudad">
+          <div class="error-message" id="city-error">Por favor, ingresa una ciudad válida.</div>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label for="zip" class="block text-[#2D1B06] font-semibold mb-2">Código Postal</label>
+        <input type="text" id="zip" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Código Postal">
+        <div class="error-message" id="zip-error">Por favor, ingresa un código postal válido.</div>
+      </div>
+      <div class="mb-4">
+        <label for="address" class="block text-[#2D1B06] font-semibold mb-2">Dirección</label>
+        <input type="text" id="address" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Dirección">
+        <div class="error-message" id="address-error">Por favor, ingresa una dirección válida.</div>
+      </div>
+      <div class="mb-4">
+        <label for="carrier" class="block text-[#2D1B06] font-semibold mb-2">Método de Envío</label>
+        <select id="carrier" class="w-full p-2 border rounded focus:border-[#F4A261]" required aria-label="Seleccionar Método de Envío">
+          <option value="" disabled selected>Selecciona un transportista</option>
+        </select>
+        <div class="error-message" id="carrier-error">Por favor, selecciona un método de envío.</div>
+      </div>
+      <div class="mb-4">
+        <p class="text-[#6B4E31]">Costo de envío: <span id="shipping-cost">$0.00</span></p>
+      </div>
+      <div class="mb-4">
+        <label for="card-number" class="block text-[#2D1B06] font-semibold mb-2">Número de Tarjeta</label>
+        <input type="text" id="card-number" class="w-full p-2 border rounded focus:border-[#F4A261]" maxlength="16" required aria-label="Número de Tarjeta">
+        <div class="error-message" id="card-number-error">Por favor, ingresa un número de tarjeta válido (16 dígitos).</div>
+      </div>
+      <div class="flex gap-4 mb-4">
+        <div class="w-1/2">
+          <label for="expiry-date" class="block text-[#2D1B06] font-semibold mb-2">Fecha de Vencimiento</label>
+          <input type="text" id="expiry-date" class="w-full p-2 border rounded focus:border-[#F4A261]" placeholder="MM/AA" maxlength="5" required aria-label="Fecha de Vencimiento">
+          <div class="error-message" id="expiry-date-error">Por favor, ingresa una fecha válida (MM/AA).</div>
+        </div>
+        <div class="w-1/2">
+          <label for="cvv" class="block text-[#2D1B06] font-semibold mb-2">CVV</label>
+          <input type="text" id="cvv" class="w-full p-2 border rounded focus:border-[#F4A261]" maxlength="3" required aria-label="Código CVV">
+          <div class="error-message" id="cvv-error">Por favor, ingresa un CVV válido (3 dígitos).</div>
+        </div>
+      </div>
+      <button id="submit-payment" class="gradient-btn ripple w-full px-4 py-2 text-[#FFF8E1] rounded-lg text-lg font-semibold" aria-label="Pagar y Generar Etiqueta de Envío">Pagar Ahora</button>
+      <div id="tracking-info" class="mt-4 text-center text-[#6B4E31] hidden">
+        <p>¡Pago y envío confirmados!</p>
+        <p>Total con envío: <span id="total-with-shipping">$0.00</span></p>
+        <a id="tracking-link" href="#" target="_blank" class="text-[#D97706] hover:text-[#F4A261]">Rastrear tu pedido</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sección Todos los Estilos -->
+  <section id="todos-los-estilos" class="py-16 px-6 bg-[#FFF8E1] shadow-sm">
+    <h2 class="text-4xl font-bold text-center text-[#2D1B06] mb-10 tracking-wide">Todos los Estilos</h2>
+    <p class="text-center text-[#6B4E31] mb-8 max-w-2xl mx-auto">Explora nuestras colecciones organizadas por estilo.</p>
+    
+    <!-- Estilo: Streetwear -->
+    <div class="category-section streetwear">
+      <h3 class="category-header text-2xl font-semibold text-[#2D1B06] mb-6 tracking-wide text-center">Streetwear</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 1" data-name="Camiseta Streetwear">
+          <div class="badge">Nuevo</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1603785608232-44c906837f4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Camiseta Streetwear" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Camiseta Streetwear</h3>
+            <p class="text-[#6B4E31]">$39.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Camiseta Streetwear" data-price="39.99" data-description="Camiseta urbana con diseño moderno, perfecta para un look casual." aria-label="Añadir Camiseta Streetwear al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Camiseta Streetwear" data-price="39.99" data-description="Camiseta urbana con diseño moderno, perfecta para un look casual." aria-label="Vista rápida de Camiseta Streetwear">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 2" data-name="Sudadera Streetwear">
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1614113809720-9db159d4b5e8?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Sudadera Streetwear" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Sudadera Streetwear</h3>
+            <p class="text-[#6B4E31]">$49.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Sudadera Streetwear" data-price="49.99" data-description="Sudadera urbana con diseño audaz, perfecta para el día a día." aria-label="Añadir Sudadera Streetwear al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Sudadera Streetwear" data-price="49.99" data-description="Sudadera urbana con diseño audaz, perfecta para el día a día." aria-label="Vista rápida de Sudadera Streetwear">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 3" data-name="Pantalones Streetwear">
+          <div class="badge">Más Vendido</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1591195853828-11ae3d9a8f02?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Pantalones Streetwear" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Pantalones Streetwear</h3>
+            <p class="text-[#6B4E31]">$59.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Pantalones Streetwear" data-price="59.99" data-description="Pantalones urbanos con corte relajado, ideales para un estilo moderno." aria-label="Añadir Pantalones Streetwear al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Pantalones Streetwear" data-price="59.99" data-description="Pantalones urbanos con corte relajado, ideales para un estilo moderno." aria-label="Vista rápida de Pantalones Streetwear">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estilo: Boho -->
+    <div class="category-section boho">
+      <h3 class="category-header text-2xl font-semibold text-[#2D1B06] mb-6 tracking-wide text-center">Boho</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 1" data-name="Vestido Boho">
+          <div class="badge">Más Vendido</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1568254183919-1a637bb1ece0?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Vestido Boho" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Vestido Boho</h3>
+            <p class="text-[#6B4E31]">$59.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Vestido Boho" data-price="59.99" data-description="Vestido bohemio con estampados florales, ideal para eventos al aire libre." aria-label="Añadir Vestido Boho al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Vestido Boho" data-price="59.99" data-description="Vestido bohemio con estampados florales, ideal para eventos al aire libre." aria-label="Vista rápida de Vestido Boho">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 2" data-name="Falda Boho">
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1618346136472-34b8e5c81696?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Falda Boho" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Falda Boho</h3>
+            <p class="text-[#6B4E31]">$44.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Falda Boho" data-price="44.99" data-description="Falda bohemia con detalles únicos, ideal para un look relajado." aria-label="Añadir Falda Boho al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Falda Boho" data-price="44.99" data-description="Falda bohemia con detalles únicos, ideal para un look relajado." aria-label="Vista rápida de Falda Boho">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 3" data-name="Blusa Boho">
+          <div class="badge">Nuevo</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Blusa Boho" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Blusa Boho</h3>
+            <p class="text-[#6B4E31]">$49.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Blusa Boho" data-price="49.99" data-description="Blusa bohemia con detalles bordados, perfecta para un estilo libre." aria-label="Añadir Blusa Boho al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Blusa Boho" data-price="49.99" data-description="Blusa bohemia con detalles bordados, perfecta para un estilo libre." aria-label="Vista rápida de Blusa Boho">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estilo: Minimal -->
+    <div class="category-section minimal">
+      <h3 class="category-header text-2xl font-semibold text-[#2D1B06] mb-6 tracking-wide text-center">Minimal</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 1" data-name="Chaqueta Minimal">
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1511556820780-d912e42b4980?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Chaqueta Minimal" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Chaqueta Minimal</h3>
+            <p class="text-[#6B4E31]">$79.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Chaqueta Minimal" data-price="79.99" data-description="Chaqueta de corte limpio y elegante, perfecta para un estilo minimalista." aria-label="Añadir Chaqueta Minimal al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Chaqueta Minimal" data-price="79.99" data-description="Chaqueta de corte limpio y elegante, perfecta para un estilo minimalista." aria-label="Vista rápida de Chaqueta Minimal">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 2" data-name="Pantalones Minimal">
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Pantalones Minimal" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Pantalones Minimal</h3>
+            <p class="text-[#6B4E31]">$69.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Pantalones Minimal" data-price="69.99" data-description="Pantalones de corte limpio, perfectos para un estilo sofisticado." aria-label="Añadir Pantalones Minimal al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Pantalones Minimal" data-price="69.99" data-description="Pantalones de corte limpio, perfectos para un estilo sofisticado." aria-label="Vista rápida de Pantalones Minimal">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 3" data-name="Camisa Minimal">
+          <div class="badge">Más Vendido</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Camisa Minimal" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Camisa Minimal</h3>
+            <p class="text-[#6B4E31]">$54.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Camisa Minimal" data-price="54.99" data-description="Camisa sencilla y elegante, ideal para un look minimalista." aria-label="Añadir Camisa Minimal al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Camisa Minimal" data-price="54.99" data-description="Camisa sencilla y elegante, ideal para un look minimalista." aria-label="Vista rápida de Camisa Minimal">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estilo: Vintage -->
+    <div class="category-section vintage">
+      <h3 class="category-header text-2xl font-semibold text-[#2D1B06] mb-6 tracking-wide text-center">Vintage</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 1" data-name="Abrigo Vintage">
+          <div class="badge">Nuevo</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1578672521663-8d258cb99f85?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Abrigo Vintage" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Abrigo Vintage</h3>
+            <p class="text-[#6B4E31]">$89.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Abrigo Vintage" data-price="89.99" data-description="Abrigo con estilo retro, ideal para climas fríos con un toque clásico." aria-label="Añadir Abrigo Vintage al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Abrigo Vintage" data-price="89.99" data-description="Abrigo con estilo retro, ideal para climas fríos con un toque clásico." aria-label="Vista rápida de Abrigo Vintage">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 2" data-name="Vestido Vintage">
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1519235624215-85175d5eb36e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Vestido Vintage" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Vestido Vintage</h3>
+            <p class="text-[#6B4E31]">$64.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Vestido Vintage" data-price="64.99" data-description="Vestido con diseño clásico, perfecto para un look nostálgico." aria-label="Añadir Vestido Vintage al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Vestido Vintage" data-price="64.99" data-description="Vestido con diseño clásico, perfecto para un look nostálgico." aria-label="Vista rápida de Vestido Vintage">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 3" data-name="Chaqueta Vintage">
+          <div class="badge">Más Vendido</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1521335625578-37f26a31767a?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Chaqueta Vintage" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Chaqueta Vintage</h3>
+            <p class="text-[#6B4E31]">$74.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Chaqueta Vintage" data-price="74.99" data-description="Chaqueta con estilo retro, ideal para un look único." aria-label="Añadir Chaqueta Vintage al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Chaqueta Vintage" data-price="74.99" data-description="Chaqueta con estilo retro, ideal para un look único." aria-label="Vista rápida de Chaqueta Vintage">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estilo: Avant-Garde -->
+    <div class="category-section avant-garde">
+      <h3 class="category-header text-2xl font-semibold text-[#2D1B06] mb-6 tracking-wide text-center">Avant-Garde</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 1" data-name="Top Avant-Garde">
+          <div class="badge">Nuevo</div>
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1534030347209-467a5b0ad3e6?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Top Avant-Garde" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text-center relative z-1">
+            <h3 class="text-lg font-medium text-[#2D1B06]">Top Avant-Garde</h3>
+            <p class="text-[#6B4E31]">$54.99</p>
+            <div class="flex justify-center gap-2 mt-2">
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm add-to-cart" data-name="Top Avant-Garde" data-price="54.99" data-description="Top con diseño audaz, ideal para looks vanguardistas." aria-label="Añadir Top Avant-Garde al Carrito">Añadir al Carrito</button>
+              <button class="gradient-btn ripple px-4 py-2 text-[#FFF8E1] rounded text-sm quick-view" data-name="Top Avant-Garde" data-price="54.99" data-description="Top con diseño audaz, ideal para looks vanguardistas." aria-label="Vista rápida de Top Avant-Garde">Vista Rápida</button>
+            </div>
+          </div>
+        </div>
+        <div class="product-card bg-white rounded-lg overflow-hidden border" style="--i: 2" data-name="Vestido Avant-Garde">
+          <div class="img-placeholder"></div>
+          <img src="https://images.unsplash.com/photo-1513828583688-c52646d2c96d?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Vestido Avant-Garde" class="w-full h-80 object-cover" loading="lazy">
+          <div class="p-4 text
